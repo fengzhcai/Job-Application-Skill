@@ -1,0 +1,4 @@
+interface:
+  display_name: "LinkedIn Job Collect / Apply"
+  short_description: "Collect matching job links by default; optional auto-apply on LinkedIn/JobsDB"
+  default_prompt: "Use $linkedin-apply-for-agents to collect matching job links (default). Ask which platforms I want, confirm location and resume needs, and do not auto-apply unless I explicitly ask."
