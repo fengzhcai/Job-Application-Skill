@@ -109,7 +109,7 @@
 把方括号换成这次运行的实际值。不要把候选人的薪资、签证或私人联系方式写进可分享的通用技能文本；那些只写进这位用户的定时任务或记忆。
 
 ```
-按 linkedin-apply-for-agents 做增量检查，覆盖用户勾选的平台：[平台列表，如 LinkedIn 和/或 JobsDB]。
+按 linkedin-apply-for-agents 做增量检查，覆盖用户勾选的平台：[平台列表，如 LinkedIn、JobsDB、CTgoodjobs、OfferToday、Indeed]。
 运行模式：[collect（默认）或 apply]。
 工作日大约 [时间]（[用户时区]，可以在约定范围内灵活）。
 只处理上次之后新出现、或跟踪表里还没有的岗位，不要把整月旧帖再扫一遍。

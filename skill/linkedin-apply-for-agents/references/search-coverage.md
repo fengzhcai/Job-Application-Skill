@@ -6,7 +6,7 @@
 
 每个搜岗分区至少包括：
 
-- `platform`：`linkedin_guest` | `linkedin_signed_in` | `jobsdb`
+- `platform`：`linkedin_guest` | `linkedin_signed_in` | `jobsdb` | `ctgoodjobs` | `offertoday` | `indeed`
 - `keyword` 或 JobsDB 路径 slug
 - `time_window`：例如 LinkedIn `f_TPR=r2592000`（近 30 天）、增量时的 `since_last_run`
 - `partition_id`：稳定字符串，例如 `linkedin_guest|r2592000|assistant+relationship+manager`

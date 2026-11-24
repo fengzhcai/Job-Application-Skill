@@ -27,6 +27,24 @@
 
 不要盲目点会跳到外部公司申请页的 Apply：JobsDB 有可能在外部表单还没填完时就把该岗标成已申请。没有 Quick Apply 的 Private Advertiser 广告，跳过一键投递。
 
+## CTgoodjobs APPLY NOW
+
+先按 [ctgoodjobs-search.md](ctgoodjobs-search.md) 打开岗位页并读完 JD。站内按钮一般是 `APPLY NOW with Cover Letter` 或 `APPLY NOW without Cover Letter`。优先用不附求职信的那个。只有求职信必填时，才根据简历写一小段事实。
+
+申请前要登录 `https://www.ctgoodjobs.hk/member/login/`。没有账号先问用户用哪个邮箱，不要擅自用私人邮箱注册。发出前核对简历是用户这次交来的那份。没看到成功确认，不要记成已投递。
+
+## OfferToday
+
+先按 [offertoday-search.md](offertoday-search.md) 打开 `https://www.offertoday.com/hk/job/{job_id}` 并读完 JD。站内 Apply Now 留在本站、字段不多、答案都在简历或 intake 里时，可以提交。页面要求登录或注册时先问用户用哪个邮箱或手机。
+
+广告只给 WhatsApp、电话，或跳到公司自己的表单时，按下面的外部申请页规则处理。不要自行发 WhatsApp、打电话或替用户留手机号，除非用户明确要求。没看到成功确认，不要记成已投递。
+
+## Indeed
+
+先按 [indeed-search.md](indeed-search.md) 打开 `https://hk.indeed.com/viewjob?jk={jk}` 并读完 JD。若这岗位已在其他平台收录，按 [dedup.md](dedup.md) 不要再投。
+
+按钮是 Indeed Apply 时，留在 Indeed 内提交，提交前必须已登录。按钮是 Apply on company site，或页面写明要先建 Indeed 账号才能去公司网站时：没有用户同意的账号就不要注册；离开 Indeed 之后按下面的外部申请页规则处理。没看到成功确认，不要记成已投递。
+
 ## 外部雇主申请页
 
 没有 JobsDB Quick Apply 或 LinkedIn Easy Apply、要点进公司自己的申请页时，先看用户选的策略。没选就用默认的「海王模式」。Apply 也可能跳到 PageUp、Workday、Avature、北森、Workable、Greenhouse、Taleo、Oracle HCM、Aplitrak 等。

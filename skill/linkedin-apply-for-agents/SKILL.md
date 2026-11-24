@@ -7,7 +7,8 @@ description: >-
   apply, LinkedIn Easy Apply, job applications, 海投, 自动投简历, collect job
   links, weekday checks for new postings, or the former name hk-auto-apply.
   Require the target location and platform list first. Platforms are chosen by
-  the user from the registry (currently LinkedIn and JobsDB); do not infer
+  the user from the registry (currently LinkedIn, JobsDB, CTgoodjobs,
+  OfferToday, and Indeed Hong Kong); do not infer
   platforms from location alone. Default run mode is collect: search, filter,
   dedupe, and write a tracker with JD links for the user to apply themselves.
   Only enter apply mode after the user explicitly asks to auto-apply. Collect
@@ -37,6 +38,9 @@ metadata:
 - 选择云电脑还是用户自己的电脑，以及登录：读 [references/runtime.md](references/runtime.md)
 - 平台注册表与站点操作：读 [references/platforms.md](references/platforms.md)
 - 搜 JobsDB 的路径、翻页和卡片：读 [references/jobsdb-search.md](references/jobsdb-search.md)
+- 搜 CTgoodjobs 的路径、翻页和卡片：读 [references/ctgoodjobs-search.md](references/ctgoodjobs-search.md)
+- 搜 OfferToday 的路径、翻页和卡片：读 [references/offertoday-search.md](references/offertoday-search.md)
+- 搜 Indeed 香港站的参数、jk 和翻页：读 [references/indeed-search.md](references/indeed-search.md)
 - 搜 LinkedIn 的公开接口、分页和 429：读 [references/linkedin-search.md](references/linkedin-search.md)
 - 域级节流、429 回退与证据日志：读 [references/rate-limit-and-pacing.md](references/rate-limit-and-pacing.md)
 - 搜岗分区、游标与 complete/truncated/deferred：读 [references/search-coverage.md](references/search-coverage.md)
@@ -49,7 +53,7 @@ metadata:
 ## 流程
 
 1. 若用户说「请安装这个 GitHub 链接」并指向本仓库（含旧地址或旧名 `hk-auto-apply`）：把整个 `skill/linkedin-apply-for-agents` 目录保存到技能库，包括 `SKILL.md`、`references/` 和 `scripts/`，不要只复制 `SKILL.md`。保存后立刻按 intake 把「文件 / 信息 / 偏好」清单发给用户。
-2. 一开始必须确认投递地区；简历或岗位范围里已经写清的，就不要再问。**必须询问要搜哪些平台**（可多选），候选见 [references/platforms.md](references/platforms.md) 注册表（当前：`LinkedIn`、`JobsDB`）。未注册站点只记「待支持」意向，本次不搜。地区用于解析 LinkedIn `geoId`（香港为 `103291313`）；选了 JobsDB 时告知站点为 `hk.jobsdb.com`——非香港地区若仍选 JobsDB，先说明可能不匹配再继续或让用户改选。
+2. 一开始必须确认投递地区；简历或岗位范围里已经写清的，就不要再问。**必须询问要搜哪些平台**（可多选），候选见 [references/platforms.md](references/platforms.md) 注册表（当前：`LinkedIn`、`JobsDB`、`CTgoodjobs`、`OfferToday`、`Indeed`）。未注册站点只记「待支持」意向，本次不搜。地区用于解析 LinkedIn `geoId`（香港为 `103291313`）。JobsDB、CTgoodjobs、OfferToday、Indeed 是香港站点；非香港地区若仍选它们，先说明可能不匹配再继续或让用户改选。多平台时按 [references/dedup.md](references/dedup.md) 去掉同一份工作，Indeed 转载不单独再收一条。
 3. 默认按 **collect** 执行，并明确告诉用户：将搜岗筛选后把 JD 链接写入跟踪表「待你投」，不会自动投递。仅当用户主动要求自动投 / 帮我投时，才切到 **apply**（见 [references/run-modes.md](references/run-modes.md)）。问清这次跑在云电脑还是用户自己的电脑；**apply** 才必须在那台电脑上完成登录。collect 下仅当所选平台搜岗需要登录时才登录，且仍不点申请。
 4. 打开或创建带「平台」列与 **JD 链接** 的跟踪表。载体可以是本地 Excel、Google 表格、飞书、Notion 或用户指定的其他表；没指定就先做本地 Excel。多平台时，收录或投递前先做去重。
 5. **Backfill（首轮存量）**：用 `evidence/search_coverage_backfill.json` 记录计划内分区；遇 429 写 deferred/截断，不假装搜齐全站。把所有 **可收录/可投递**（JD 已可读、符合规则、非 deferred）岗处理到终态：collect 下写入跟踪表「待你投」（或硬规则「不投」），并按 [references/queue.md](references/queue.md) 落盘；apply 下再处理到 `apply_log` 的 `applied`/`skipped`。首轮结束须：分区全 `complete`、`deferred.jsonl` 无未决 backfill JD/search 重试、可判定岗全终态；队列暂空不能单独证明完成。

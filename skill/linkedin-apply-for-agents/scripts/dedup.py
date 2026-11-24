@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mark JobsDB / LinkedIn jobs that duplicate an existing tracker row."""
+"""Mark jobs that duplicate a tracker row or another job in the same batch."""
 
 from __future__ import annotations
 
@@ -31,18 +31,29 @@ TITLE_TOKENS = {
     "arm": "assistant relationship manager",
     "srm": "senior relationship manager",
 }
+LOCATION_NOISE = re.compile(
+    r"(\bhong\s*kong\b|\bhk\b|香港|hongkong|\bsar\b)",
+    re.I,
+)
+VIA_SOURCE = re.compile(
+    r"\bvia\s+(jobsdb|linkedin|indeed|ctgoodjobs|offertoday|seek)\b",
+    re.I,
+)
 
 
 def normalize_company(value: str) -> str:
     text = (value or "").lower().replace("&", " and ")
+    text = VIA_SOURCE.sub(" ", text)
     text = COMPANY_SUFFIXES_CJK.sub(" ", text)
     text = COMPANY_SUFFIXES.sub(" ", text)
+    text = LOCATION_NOISE.sub(" ", text)
     text = PUNCT.sub(" ", text)
     return WS.sub(" ", text).strip()
 
 
 def normalize_title(value: str) -> str:
     text = (value or "").lower().replace("&", " and ")
+    text = LOCATION_NOISE.sub(" ", text)
     text = PUNCT.sub(" ", text)
     text = WS.sub(" ", text).strip()
     for pattern, replacement in TITLE_PHRASES:
@@ -66,6 +77,15 @@ def canonicalize_url(url: str) -> str:
     jobsdb = re.search(r"jobsdb\.com/job/(\d+)", raw, re.I)
     if jobsdb:
         return f"jobsdb:job:{jobsdb.group(1)}"
+    indeed = re.search(r"[?&]jk=([0-9a-f]{8,})", raw, re.I)
+    if indeed:
+        return f"indeed:job:{indeed.group(1).lower()}"
+    ctgoodjobs = re.search(r"ctgoodjobs\.hk/job/(?:[\w-]+/)?(\d+)", raw, re.I)
+    if ctgoodjobs:
+        return f"ctgoodjobs:job:{ctgoodjobs.group(1)}"
+    offertoday = re.search(r"offertoday\.com/(?:hk|en)/job/([^/?#]+)", raw, re.I)
+    if offertoday:
+        return f"offertoday:job:{offertoday.group(1).lower()}"
     parsed = urlparse(raw)
     query = parse_qs(parsed.query, keep_blank_values=False)
     kept = {
@@ -100,15 +120,33 @@ def titles_similar(left: str, right: str) -> bool:
     return overlap >= 0.75
 
 
+def companies_similar(left: str, right: str) -> bool:
+    a = normalize_company(left)
+    b = normalize_company(right)
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+    shorter, longer = sorted((a, b), key=len)
+    if len(shorter) >= 8 and len(shorter.split()) >= 2 and shorter in longer:
+        return True
+    return False
+
+
+def is_aggregator(job: dict) -> bool:
+    platform = (job.get("platform") or "").lower()
+    url = (job.get("url") or "").lower()
+    return platform in {"indeed", "indeed hk"} or "indeed.com" in url
+
+
 def duplicate_reason(job: dict, record: dict) -> str | None:
     job_url = canonicalize_url(job.get("url") or "")
     record_url = canonicalize_url(record.get("url") or "")
     if job_url and record_url and job_url == record_url:
         return "same_url"
-    same_company = normalize_company(job.get("company") or "") and (
-        normalize_company(job.get("company") or "") == normalize_company(record.get("company") or "")
-    )
-    if same_company and titles_similar(job.get("title") or "", record.get("title") or ""):
+    if companies_similar(job.get("company") or "", record.get("company") or "") and titles_similar(
+        job.get("title") or "", record.get("title") or ""
+    ):
         return "same_company_and_title"
     return None
 
@@ -122,15 +160,86 @@ def find_duplicate(job: dict, tracker: list[dict]) -> dict | None:
 
 
 def annotate(jobs: list[dict], tracker: list[dict]) -> list[dict]:
-    annotated = []
-    for job in jobs:
-        hit = find_duplicate(job, tracker)
+    """Compare each job with the tracker and with other jobs in this batch.
+
+    Direct boards are kept ahead of Indeed when both describe the same role,
+    even if the Indeed card appears first in the input.
+    """
+    kept: list[dict] = list(tracker)
+    ordered = sorted(
+        enumerate(jobs),
+        key=lambda pair: (1 if is_aggregator(pair[1]) else 0, pair[0]),
+    )
+    results: dict[int, dict] = {}
+    for original_index, job in ordered:
+        hit = find_duplicate(job, kept)
         row = dict(job)
         row["duplicate"] = bool(hit)
         row["reason"] = hit["reason"] if hit else None
         row["match"] = hit["match"] if hit else None
-        annotated.append(row)
-    return annotated
+        results[original_index] = row
+        if not hit:
+            kept.append(row)
+    return [results[index] for index in range(len(jobs))]
+
+
+def self_check() -> None:
+    tracker = [
+        {
+            "company": "Standard Chartered Bank (Hong Kong) Limited",
+            "title": "Associate, Greater China Macro Strategy",
+            "url": "https://www.linkedin.com/jobs/view/123?trk=public",
+            "platform": "LinkedIn",
+            "status": "待你投",
+        }
+    ]
+    jobs = [
+        {
+            "company": "Standard Chartered via JobsDB",
+            "title": "Associate, Greater China Macro Strategy - Hong Kong",
+            "url": "https://hk.indeed.com/viewjob?jk=ABCDEF1234567890&from=serp",
+            "platform": "Indeed",
+        },
+        {
+            "company": "Standard Chartered Bank (Hong Kong) Ltd",
+            "title": "Associate, Greater China Macro Strategy (Hong Kong)",
+            "url": "https://hk.jobsdb.com/job/999?tracking=1",
+            "platform": "JobsDB",
+        },
+        {
+            "company": "Standard Chartered",
+            "title": "KYC Analyst",
+            "url": "https://hk.jobsdb.com/job/1000",
+            "platform": "JobsDB",
+        },
+    ]
+    result = annotate(jobs, tracker)
+    assert result[0]["duplicate"] is True
+    assert result[0]["reason"] == "same_company_and_title"
+    assert result[1]["duplicate"] is True
+    assert result[2]["duplicate"] is False
+    batch = annotate(
+        [
+            {
+                "company": "Acme Holdings",
+                "title": "Data Analyst - Hong Kong",
+                "url": "https://hk.indeed.com/rc/clk?jk=aabbccddeeff0011",
+                "platform": "Indeed",
+            },
+            {
+                "company": "Acme",
+                "title": "Data Analyst",
+                "url": "https://jobs.ctgoodjobs.hk/job/09968456/data-analyst",
+                "platform": "CTgoodjobs",
+            },
+        ],
+        [],
+    )
+    assert batch[0]["duplicate"] is True
+    assert batch[1]["duplicate"] is False
+    assert canonicalize_url("https://hk.indeed.com/viewjob?jk=ABCDEF1234567890") == (
+        "indeed:job:abcdef1234567890"
+    )
 
 
 def load_json(path: str) -> list:
@@ -142,9 +251,16 @@ def load_json(path: str) -> list:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--jobs", required=True, help="JSON array of jobs to check")
-    parser.add_argument("--tracker", required=True, help="JSON array of existing tracker rows")
+    parser.add_argument("--jobs", help="JSON array of jobs to check")
+    parser.add_argument("--tracker", help="JSON array of existing tracker rows")
+    parser.add_argument("--self-check", action="store_true", help="Run offline dedup checks")
     args = parser.parse_args(argv)
+    if args.self_check:
+        self_check()
+        print("dedup self-check ok")
+        return 0
+    if not args.jobs or not args.tracker:
+        parser.error("--jobs and --tracker are required unless --self-check")
     result = annotate(load_json(args.jobs), load_json(args.tracker))
     json.dump(result, sys.stdout, ensure_ascii=False, indent=2)
     sys.stdout.write("\n")

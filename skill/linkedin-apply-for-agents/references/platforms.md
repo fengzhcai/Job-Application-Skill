@@ -10,6 +10,9 @@
 | --- | --- | --- | --- | --- | --- |
 | `linkedin` | LinkedIn | 否（guest 接口；遇 429/挑战可改已登录浏览器） | [linkedin-search.md](linkedin-search.md) | [applying.md](applying.md) | 用已确认地区的 geoId；香港必须 `geoId=103291313` |
 | `jobsdb` | JobsDB | 是（资料与部分搜岗/投递） | [jobsdb-search.md](jobsdb-search.md) | [applying.md](applying.md) | 站点为 `hk.jobsdb.com`；非香港地区若用户仍选，先说明可能不匹配 |
+| `ctgoodjobs` | CTgoodjobs | 否（搜岗公开；站内申请要登录） | [ctgoodjobs-search.md](ctgoodjobs-search.md) | [applying.md](applying.md) | 香港站点 `jobs.ctgoodjobs.hk`；非香港地区先说明可能不匹配 |
+| `offertoday` | OfferToday | 否（搜岗公开） | [offertoday-search.md](offertoday-search.md) | [applying.md](applying.md) | 香港站点 `offertoday.com`；非香港地区先说明可能不匹配 |
+| `indeed` | Indeed | 否（首页公开；继续翻页可能要登录） | [indeed-search.md](indeed-search.md) | [applying.md](applying.md) | 香港站 `hk.indeed.com`；汇总其他站广告，必须跨平台去重 |
 
 intake 里用显示名或 id 均可；落盘与跟踪表「平台」列统一写成显示名或稳定 id，同一次运行保持一致。
 
@@ -42,6 +45,31 @@ intake 里用显示名或 id 均可；落盘与跟踪表「平台」列统一写
 - 搜索用公开的 guest jobs 接口拆近约 30 天、已确认投递地区的岗位卡片；香港必须使用 `geoId=103291313`。完整地址、分页、卡片字段、geoId 解析和 429 处理见 [linkedin-search.md](linkedin-search.md)。
 - Easy Apply / 轻松申请见 [applying.md](applying.md)（仅 apply）。平台已显示 Applied / 已申请的，记成已投递或跳过重复，不要再点一次。
 - 慢一点操作。LinkedIn 容易限流或再次要求设备确认；遇到就停下来告诉用户，不要死循环。
+
+## CTgoodjobs（`ctgoodjobs`）
+
+仅当用户勾选本平台时执行。
+
+- 搜岗站是 `https://jobs.ctgoodjobs.hk/`。路径、翻页、岗位 ID 见 [ctgoodjobs-search.md](ctgoodjobs-search.md)。
+- **collect**：用公开搜索页，不登录，不点 Apply。
+- **apply**：站内 `APPLY NOW` 要已登录会员。登录页 `https://www.ctgoodjobs.hk/member/login/`。没有账号先问用哪个邮箱，不要擅自用私人邮箱注册。有「不附求职信」的按钮时用那个；只有必填求职信时才按简历写一小段事实。成功确认原文原样记下，没看到就不要写成已投递。
+
+## OfferToday（`offertoday`）
+
+仅当用户勾选本平台时执行。
+
+- 搜岗用 `https://www.offertoday.com/hk/search/{关键词}-jobs`。路径、翻页、岗位 ID 见 [offertoday-search.md](offertoday-search.md)。
+- **collect**：用公开搜索页和岗位页读 JD。不要点 Apply，不要发站内消息，不要拨打或 WhatsApp 广告上的电话。
+- **apply**：页面要求登录或注册时，按 [runtime.md](runtime.md) 处理；没有账号先问用哪个邮箱或手机，不要擅自注册。站内 Apply Now 且流程简单就填；跳到外部表单、只留 WhatsApp 或电话的，按 [applying.md](applying.md) 的外部页规则处理，不要自行发消息或打电话。只有看到成功确认才记成已投递。
+
+## Indeed（`indeed`）
+
+仅当用户勾选本平台时执行。
+
+- 香港搜索用 `https://hk.indeed.com/jobs?q=...&l=Hong%20Kong&fromage=30`。路径、`jk`、翻页见 [indeed-search.md](indeed-search.md)。
+- **collect**：读公开结果和 `viewjob` 页。不登录、不点 Apply、不上传简历。翻页遇到登录墙就停下并标明后面的页没搜到。
+- **apply**：Indeed Apply 或「先建账号再去公司网站」都要用户同意的账号。Apply on company site 按外部申请页处理。没有成功确认不要写成已投递。
+- Indeed 是汇总站。和 JobsDB、LinkedIn、CTgoodjobs、OfferToday 公司名加岗位名相同的，按 [dedup.md](dedup.md) 留原站点，Indeed 记重复。
 
 ## 多站通用
 
