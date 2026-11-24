@@ -23,7 +23,7 @@ metadata:
 把用户交来的简历、岗位范围和**自选平台清单**，做成两件事：先在计划内把符合规则的存量岗位搜齐、筛选、去重，并写出带「平台」列与 **JD 链接** 的跟踪表和分析报告；再按约定时间做增量检查。默认运行模式是 **`collect`（只收集）**：收录到跟踪表状态「待你投」，由用户自己点开投；**不要**自动点 Easy Apply / Quick Apply。仅当用户之后明确说「帮我投 / 自动投」时，才进入 **`apply`** 模式。一开始必须确认投递地区和平台清单；地区用于 LinkedIn `geoId` 等搜岗参数，**不**再单独决定开哪些站。
 
 - **输入**：一份简历 + 投递地区 + 想找什么工作 + 要搜的平台清单（打字或上传文件都行）。其他需要的信息，助手会再问你。地区或平台未说明前，不要开始搜岗。
-- **输出（默认 collect）**：带「平台」列与 JD 链接的待投名单、分析报告和增量检查汇报。记录和报告可用本地 Excel、Google 表格、飞书、Notion 或用户指定的其他载体，不绑定 Notion。
+- **输出（默认 collect）**：带「平台」列与 JD 链接的待投名单、分析报告、**发现与投递记录**，以及增量检查汇报。记录和报告可用本地 Excel、Google 表格、飞书、Notion 或用户指定的其他载体，不绑定 Notion。发现与投递记录默认是运行目录里的 `发现与投递记录.md`。
 - **动作**：收齐材料；按用户勾选且已注册的平台搜索近约 30 天岗位、阅读 JD、按规则筛选并去重；写入跟踪表；再按约定时间检查新岗。`apply` 模式才在选定电脑上登录并填写申请。
 
 候选人是谁、选哪些岗、申请表填什么，都以当前这位用户交来的材料为准。不要套用其他候选人的简历、薪资或筛选标准，不要编造牌照、语言、地址、身份证或额外年限。
@@ -53,7 +53,7 @@ metadata:
 3. 默认按 **collect** 执行，并明确告诉用户：将搜岗筛选后把 JD 链接写入跟踪表「待你投」，不会自动投递。仅当用户主动要求自动投 / 帮我投时，才切到 **apply**（见 [references/run-modes.md](references/run-modes.md)）。问清这次跑在云电脑还是用户自己的电脑；**apply** 才必须在那台电脑上完成登录。collect 下仅当所选平台搜岗需要登录时才登录，且仍不点申请。
 4. 打开或创建带「平台」列与 **JD 链接** 的跟踪表。载体可以是本地 Excel、Google 表格、飞书、Notion 或用户指定的其他表；没指定就先做本地 Excel。多平台时，收录或投递前先做去重。
 5. **Backfill（首轮存量）**：用 `evidence/search_coverage_backfill.json` 记录计划内分区；遇 429 写 deferred/截断，不假装搜齐全站。把所有 **可收录/可投递**（JD 已可读、符合规则、非 deferred）岗处理到终态：collect 下写入跟踪表「待你投」（或硬规则「不投」），并按 [references/queue.md](references/queue.md) 落盘；apply 下再处理到 `apply_log` 的 `applied`/`skipped`。首轮结束须：分区全 `complete`、`deferred.jsonl` 无未决 backfill JD/search 重试、可判定岗全终态；队列暂空不能单独证明完成。
-6. 仅当 [references/search-coverage.md](references/search-coverage.md) 与 [references/run-modes.md](references/run-modes.md) 的 backfill 完成条件满足后，才写终版分析报告并称首轮结束；然后与用户确认增量时间、建立 **incremental** 定时任务（`search_coverage_incremental.json` 分开维护）。交付时把跟踪表交给用户自行投递；若用户再说「帮我投」，再对表中「待你投」走 apply。
+6. 仅当 [references/search-coverage.md](references/search-coverage.md) 与 [references/run-modes.md](references/run-modes.md) 的 backfill 完成条件满足后，才写终版分析报告并称首轮结束。每次首轮、增量或暂停交接都要按 [references/tracker-and-report.md](references/tracker-and-report.md) 更新 **发现与投递记录**（找到了什么；有投递才列出已投出的，否则写「本次未投递」）。然后与用户确认增量时间、建立 **incremental** 定时任务（`search_coverage_incremental.json` 分开维护）。交付时把跟踪表和记录文档交给用户自行投递；若用户再说「帮我投」，再对表中「待你投」走 apply。
 7. 定时任务只做 incremental：上次之后新岗或表里还没有的岗；单次结束分别标记当次搜索/收录（或投递）是否完成；补历史 truncated 分区走 backfill 文件续跑，不与增量混表。incremental 默认仍为 collect，除非任务或用户已切到 apply。
 
 ## 硬性约束
@@ -73,4 +73,4 @@ metadata:
 
 ## 交付
 
-按平台拆开汇报：唯一卡片数、覆盖 summary（complete/truncated/deferred）、deferred 待重试数、标题匹配数、**已收录待你投**数（collect）或成功投出数（apply）、硬规则 skipped/不投数、跨平台重复数、限流导致的分区列表、跟踪表的文件或链接、调研文档的文件或链接，以及定时任务会在几点跑。说明范围是「计划内搜索」，不是全站已穷尽。不要假定跟踪表一定是 Notion。若跑在用户自己的电脑上，同时提醒他们到点需要开机。collect 结束时主动把带 JD 链接的表交给用户，并说明可以说「帮我投」再自动投递。
+按平台拆开汇报：唯一卡片数、覆盖 summary（complete/truncated/deferred）、deferred 待重试数、标题匹配数、**已收录待你投**数（collect）或成功投出数（apply）、硬规则 skipped/不投数、跨平台重复数、限流导致的分区列表、跟踪表的文件或链接、调研文档的文件或链接、**发现与投递记录**的文件或链接，以及定时任务会在几点跑。说明范围是「计划内搜索」，不是全站已穷尽。不要假定跟踪表一定是 Notion。若跑在用户自己的电脑上，同时提醒他们到点需要开机。collect 结束时主动把带 JD 链接的表和记录文档交给用户，并说明可以说「帮我投」再自动投递。
